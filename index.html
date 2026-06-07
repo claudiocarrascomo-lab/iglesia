@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Coro Juventud">
+
+<title>Coro y Juventud App</title>
+
+<style>
+:root{
+  --negro:#111111;
+  --amarillo:#f5c518;
+  --blanco:#ffffff;
+  --gris:#f2f2f2;
+  --rojo:#c62828;
+  --verde:#168a3a;
+}
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:var(--gris);color:var(--negro)}
+header{background:var(--negro);color:white;text-align:center;padding:28px 15px;border-bottom:7px solid var(--amarillo)}
+header h1{margin:0;font-size:28px}
+header p{color:var(--amarillo);font-weight:bold;margin:8px 0 0}
+main{max-width:1000px;margin:auto;padding:15px;padding-bottom:40px}
+.card{background:white;border-radius:16px;padding:18px;margin-bottom:18px;box-shadow:0 4px 12px #0002}
+h2{margin-top:0;border-left:7px solid var(--amarillo);padding-left:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+input,select,button,textarea{padding:13px;border-radius:9px;border:1px solid #ccc;font-size:16px}
+input{flex:1;min-width:200px}
+button{border:none;background:var(--amarillo);font-weight:bold;cursor:pointer;color:#111}
+button:active{transform:scale(.98)}
+.btn-dark{background:#111;color:white}
+.btn-danger{background:var(--rojo);color:white}
+table{width:100%;border-collapse:collapse;margin-top:12px}
+th{background:#111;color:white}
+td,th{border:1px solid #ddd;padding:10px;text-align:left}
+tr:nth-child(even){background:#fafafa}
+.activo{color:var(--verde);font-weight:bold}
+.inactivo{color:var(--rojo);font-weight:bold}
+textarea{width:100%;height:220px;resize:vertical}
+footer{text-align:center;background:#111;color:white;padding:20px;margin-top:25px}
+footer span{color:var(--amarillo);font-weight:bold}
+.small{font-size:14px;color:#444}
+@media(max-width:700px){
+  header h1{font-size:24px}
+  input,select,button{width:100%}
+  table{font-size:13px}
+  td,th{padding:8px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>Coro y Juventud App</h1>
+  <p>Rol anual de dirección de alabanzas</p>
+</header>
+
+<main>
+
+<section class="card">
+  <h2>Hermanos</h2>
+
+  <div class="row">
+    <input id="nombreHermano" placeholder="Nombre del hermano o hermana">
+    <button id="btnAgregar">Agregar hermano</button>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Nombre</th>
+        <th>Estado</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody id="tablaHermanos"></tbody>
+  </table>
+</section>
+
+<section class="card">
+  <h2>Generar rol</h2>
+
+  <div class="row">
+    <select id="anioSeleccionado"></select>
+    <button id="btnGenerar">Generar rol anual</button>
+    <button id="btnBorrar" class="btn-danger">Borrar rol</button>
+  </div>
+
+  <p class="small">
+    Considera automáticamente todos los días miércoles, sábados y domingos del año.
+  </p>
+</section>
+
+<section class="card">
+  <h2>Ver rol mensual</h2>
+
+  <div class="row">
+    <select id="mesSeleccionado"></select>
+    <button id="btnCopiar" class="btn-dark">Copiar rol para WhatsApp</button>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Fecha</th>
+        <th>Día</th>
+        <th>Hermano asignado</th>
+      </tr>
+    </thead>
+    <tbody id="tablaRol"></tbody>
+  </table>
+</section>
+
+<section class="card">
+  <h2>Texto para compartir</h2>
+  <textarea id="textoRol" readonly></textarea>
+</section>
+
+<section class="card">
+  <h2>Estadísticas</h2>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Hermano</th>
+        <th>Veces asignado</th>
+      </tr>
+    </thead>
+    <tbody id="tablaEstadisticas"></tbody>
+  </table>
+</section>
+
+</main>
+
+<footer>
+  <p><span>Desarrollado por Claudio Carrasco</span></p>
+  <p>Coordinadora de Coro: Giselle Vargas</p>
+</footer>
+
+<script>
+document.addEventListener("DOMContentLoaded", function(){
+
+  let hermanos = JSON.parse(localStorage.getItem("cyj_hermanos")) || [];
+  let rol = JSON.parse(localStorage.getItem("cyj_rol")) || [];
+
+  const diasSemana = [
+    "Domingo",
+    "Lunes",
+    "Martes",
+    "Miércoles",
+    "Jueves",
+    "Viernes",
+    "Sábado"
+  ];
+
+  const meses = [
+    "Enero","Febrero","Marzo","Abril","Mayo","Junio",
+    "Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"
+  ];
+
+  const nombreHermano = document.getElementById("nombreHermano");
+  const tablaHermanos = document.getElementById("tablaHermanos");
+  const tablaRol = document.getElementById("tablaRol");
+  const tablaEstadisticas = document.getElementById("tablaEstadisticas");
+  const textoRol = document.getElementById("textoRol");
+  const anioSeleccionado = document.getElementById("anioSeleccionado");
+  const mesSeleccionado = document.getElementById("mesSeleccionado");
+
+  document.getElementById("btnAgregar").addEventListener("click", agregarHermano);
+  document.getElementById("btnGenerar").addEventListener("click", generarRol);
+  document.getElementById("btnBorrar").addEventListener("click", borrarRol);
+  document.getElementById("btnCopiar").addEventListener("click", copiarRol);
+  mesSeleccionado.addEventListener("change", mostrarRol);
+
+  nombreHermano.addEventListener("keydown", function(e){
+    if(e.key === "Enter") agregarHermano();
+  });
+
+  function guardar(){
+    localStorage.setItem("cyj_hermanos", JSON.stringify(hermanos));
+    localStorage.setItem("cyj_rol", JSON.stringify(rol));
+  }
+
+  function cargarSelectores(){
+    const anioActual = new Date().getFullYear();
+
+    anioSeleccionado.innerHTML = "";
+    for(let i = anioActual; i <= anioActual + 5; i++){
+      const option = document.createElement("option");
+      option.value = i;
+      option.textContent = i;
+      anioSeleccionado.appendChild(option);
+    }
+
+    mesSeleccionado.innerHTML = "";
+    meses.forEach((mes, index) => {
+      const option = document.createElement("option");
+      option.value = index;
+      option.textContent = mes;
+      mesSeleccionado.appendChild(option);
+    });
+
+    mesSeleccionado.value = new Date().getMonth();
+  }
+
+  function agregarHermano(){
+    const nombre = nombreHermano.value.trim();
+
+    if(nombre === ""){
+      alert("Ingresa un nombre.");
+      return;
+    }
+
+    const existe = hermanos.some(h => h.nombre.toLowerCase() === nombre.toLowerCase());
+
+    if(existe){
+      alert("Ese hermano ya está agregado.");
+      return;
+    }
+
+    hermanos.push({
+      id: Date.now(),
+      nombre: nombre,
+      activo: true
+    });
+
+    nombreHermano.value = "";
+    guardar();
+    mostrarHermanos();
+    mostrarRol();
+    mostrarEstadisticas();
+  }
+
+  function mostrarHermanos(){
+    tablaHermanos.innerHTML = "";
+
+    if(hermanos.length === 0){
+      tablaHermanos.innerHTML = `<tr><td colspan="3">Aún no hay hermanos agregados.</td></tr>`;
+      return;
+    }
+
+    hermanos.forEach(h => {
+      const tr = document.createElement("tr");
+
+      tr.innerHTML = `
+        <td>${h.nombre}</td>
+        <td class="${h.activo ? "activo" : "inactivo"}">
+          ${h.activo ? "Activo" : "Inactivo"}
+        </td>
+        <td>
+          <button data-accion="editar" data-id="${h.id}">Editar</button>
+          <button data-accion="estado" data-id="${h.id}">
+            ${h.activo ? "Desactivar" : "Activar"}
+          </button>
+          <button class="btn-danger" data-accion="eliminar" data-id="${h.id}">
+            Eliminar
+          </button>
+        </td>
+      `;
+
+      tablaHermanos.appendChild(tr);
+    });
+  }
+
+  tablaHermanos.addEventListener("click", function(e){
+    const boton = e.target.closest("button");
+    if(!boton) return;
+
+    const id = Number(boton.dataset.id);
+    const accion = boton.dataset.accion;
+
+    if(accion === "editar") editarHermano(id);
+    if(accion === "estado") cambiarEstado(id);
+    if(accion === "eliminar") eliminarHermano(id);
+  });
+
+  function editarHermano(id){
+    const h = hermanos.find(x => x.id === id);
+    if(!h) return;
+
+    const nuevoNombre = prompt("Editar nombre:", h.nombre);
+    if(!nuevoNombre || nuevoNombre.trim() === "") return;
+
+    h.nombre = nuevoNombre.trim();
+
+    guardar();
+    mostrarHermanos();
+    mostrarRol();
+    mostrarEstadisticas();
+  }
+
+  function cambiarEstado(id){
+    const h = hermanos.find(x => x.id === id);
+    if(!h) return;
+
+    h.activo = !h.activo;
+
+    guardar();
+    mostrarHermanos();
+  }
+
+  function eliminarHermano(id){
+    if(!confirm("¿Seguro que deseas eliminar este hermano?")) return;
+
+    hermanos = hermanos.filter(h => h.id !== id);
+
+    rol = rol.map(r => {
+      if(r.hermanoId === id){
+        r.hermanoId = null;
+      }
+      return r;
+    });
+
+    guardar();
+    mostrarHermanos();
+    mostrarRol();
+    mostrarEstadisticas();
+  }
+
+  function fechasDelAnio(anio){
+    const fechas = [];
+
+    for(let mes = 0; mes < 12; mes++){
+      const totalDias = new Date(anio, mes + 1, 0).getDate();
+
+      for(let dia = 1; dia <= totalDias; dia++){
+        const fecha = new Date(anio, mes, dia);
+        const d = fecha.getDay();
+
+        if(d === 0 || d === 3 || d === 6){
+          fechas.push({
+            anio: anio,
+            mes: mes,
+            dia: dia,
+            diaSemana: d,
+            fechaId: `${anio}-${String(mes + 1).padStart(2,"0")}-${String(dia).padStart(2,"0")}`
+          });
+        }
+      }
+    }
+
+    return fechas;
+  }
+
+  function generarRol(){
+    const activos = hermanos.filter(h => h.activo);
+
+    if(activos.length === 0){
+      alert("Debes agregar al menos un hermano activo.");
+      return;
+    }
+
+    if(rol.length > 0){
+      if(!confirm("Ya existe un rol guardado. ¿Deseas reemplazarlo?")) return;
+    }
+
+    const anio = Number(anioSeleccionado.value);
+    const fechas = fechasDelAnio(anio);
+    const conteo = {};
+    let ultimoId = null;
+
+    activos.forEach(h => conteo[h.id] = 0);
+
+    rol = fechas.map(f => {
+      let candidatos = activos.filter(h => h.id !== ultimoId);
+
+      if(candidatos.length === 0){
+        candidatos = activos;
+      }
+
+      const menor = Math.min(...candidatos.map(h => conteo[h.id] || 0));
+      const menosAsignados = candidatos.filter(h => (conteo[h.id] || 0) === menor);
+      const elegido = menosAsignados[Math.floor(Math.random() * menosAsignados.length)];
+
+      conteo[elegido.id]++;
+      ultimoId = elegido.id;
+
+      return {
+        ...f,
+        hermanoId: elegido.id
+      };
+    });
+
+    guardar();
+    mostrarRol();
+    mostrarEstadisticas();
+    alert("Rol generado correctamente.");
+  }
+
+  function mostrarRol(){
+    const mes = Number(mesSeleccionado.value);
+    tablaRol.innerHTML = "";
+
+    const rolMes = rol.filter(r => r.mes === mes);
+
+    let texto = `ROL DE ALABANZAS - ${meses[mes].toUpperCase()}\n\n`;
+
+    if(rolMes.length === 0){
+      tablaRol.innerHTML = `<tr><td colspan="3">No hay rol generado para este mes.</td></tr>`;
+      texto += "No hay rol generado para este mes.\n";
+      textoRol.value = texto;
+      return;
+    }
+
+    rolMes.forEach(r => {
+      const h = hermanos.find(x => x.id === r.hermanoId);
+      const nombre = h ? h.nombre : "Sin asignar";
+
+      const tr = document.createElement("tr");
+
+      const opciones = hermanos
+        .filter(x => x.activo)
+        .map(x => `
+          <option value="${x.id}" ${x.id === r.hermanoId ? "selected" : ""}>
+            ${x.nombre}
+          </option>
+        `).join("");
+
+      tr.innerHTML = `
+        <td>${String(r.dia).padStart(2,"0")}/${String(r.mes + 1).padStart(2,"0")}/${r.anio}</td>
+        <td>${diasSemana[r.diaSemana]}</td>
+        <td>
+          <select data-fecha="${r.fechaId}">
+            <option value="">Sin asignar</option>
+            ${opciones}
+          </select>
+        </td>
+      `;
+
+      tablaRol.appendChild(tr);
+
+      texto += `${diasSemana[r.diaSemana]} ${String(r.dia).padStart(2,"0")}: ${nombre}\n`;
+    });
+
+    texto += `\nDesarrollado por Claudio Carrasco\nCoordinadora de Coro: Giselle Vargas`;
+
+    textoRol.value = texto;
+  }
+
+  tablaRol.addEventListener("change", function(e){
+    if(e.target.tagName !== "SELECT") return;
+
+    const fechaId = e.target.dataset.fecha;
+    const hermanoId = e.target.value ? Number(e.target.value) : null;
+
+    rol = rol.map(r => {
+      if(r.fechaId === fechaId){
+        r.hermanoId = hermanoId;
+      }
+      return r;
+    });
+
+    guardar();
+    mostrarRol();
+    mostrarEstadisticas();
+  });
+
+  function mostrarEstadisticas(){
+    tablaEstadisticas.innerHTML = "";
+
+    if(hermanos.length === 0){
+      tablaEstadisticas.innerHTML = `<tr><td colspan="2">Sin datos.</td></tr>`;
+      return;
+    }
+
+    hermanos.forEach(h => {
+      const cantidad = rol.filter(r => r.hermanoId === h.id).length;
+
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${h.nombre}</td>
+        <td>${cantidad}</td>
+      `;
+
+      tablaEstadisticas.appendChild(tr);
+    });
+  }
+
+  async function copiarRol(){
+    if(!textoRol.value.trim()){
+      alert("No hay rol para copiar.");
+      return;
+    }
+
+    try{
+      await navigator.clipboard.writeText(textoRol.value);
+      alert("Rol copiado para WhatsApp.");
+    }catch(error){
+      textoRol.removeAttribute("readonly");
+      textoRol.select();
+      document.execCommand("copy");
+      textoRol.setAttribute("readonly", true);
+      alert("Rol copiado.");
+    }
+  }
+
+  function borrarRol(){
+    if(!confirm("¿Seguro que deseas borrar todo el rol?")) return;
+
+    rol = [];
+    guardar();
+    mostrarRol();
+    mostrarEstadisticas();
+  }
+
+  cargarSelectores();
+  mostrarHermanos();
+  mostrarRol();
+  mostrarEstadisticas();
+
+});
+</script>
+
+</body>
+</html>
